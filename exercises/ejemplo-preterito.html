@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz: Pretérito Indefinido</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .quiz-header {
+      text-align: center;
+      padding: 2rem 0 1rem;
+    }
+    .quiz-header h1 { font-size: 2rem; margin-bottom: 0.3rem; }
+    .quiz-header p { color: var(--text-muted); }
+
+    /* Login form */
+    .login-section {
+      max-width: 420px;
+      margin: 2rem auto;
+      text-align: center;
+    }
+    .login-section .card { padding: 2rem; }
+    .login-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    /* Progress bar */
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      margin: 1rem 0 2rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+    .progress-text {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    /* Question */
+    .question-card {
+      max-width: 600px;
+      margin: 0 auto;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .question-text {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .question-sentence {
+      font-size: 1.3rem;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      text-align: center;
+    }
+    .question-sentence .blank {
+      display: inline-block;
+      min-width: 120px;
+      border-bottom: 3px solid var(--accent);
+      margin: 0 0.3rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Options */
+    .options {
+      display: grid;
+      gap: 0.7rem;
+    }
+    .option-btn {
+      display: block;
+      width: 100%;
+      padding: 1rem 1.2rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: white;
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+    .option-btn:hover:not(.disabled) {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+    .option-btn.correct {
+      border-color: var(--success);
+      background: var(--success-light);
+      color: var(--success);
+      font-weight: 700;
+    }
+    .option-btn.wrong {
+      border-color: var(--error);
+      background: var(--error-light);
+      color: var(--error);
+    }
+    .option-btn.disabled { pointer-events: none; opacity: 0.6; }
+
+    .feedback {
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .feedback.correct { background: var(--success-light); color: var(--success); }
+    .feedback.wrong { background: var(--error-light); color: var(--error); }
+
+    .next-btn-wrapper {
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    /* Results */
+    .results-section {
+      max-width: 500px;
+      margin: 2rem auto;
+      text-align: center;
+    }
+    .results-section .card { padding: 2.5rem; }
+    .score-circle {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.5rem;
+      font-size: 2.5rem;
+      font-weight: 700;
+      border: 6px solid;
+    }
+    .score-circle.good { border-color: var(--success); color: var(--success); background: var(--success-light); }
+    .score-circle.ok { border-color: var(--warning); color: var(--warning); background: var(--warning-light); }
+    .score-circle.bad { border-color: var(--error); color: var(--error); background: var(--error-light); }
+    .score-circle small { font-size: 0.8rem; font-weight: 500; }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .stat { text-align: center; }
+    .stat-value { font-size: 1.3rem; font-weight: 700; }
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); }
+
+    .result-actions {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: center;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .saving-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="quiz-header">
+      <a href="../index.html" style="color:var(--text-muted);text-decoration:none;font-size:0.9rem;">← Zurück zur Lernpage</a>
+      <h1>🎯 Pretérito Indefinido</h1>
+      <p>Unregelmäßige Verben – wähle die richtige Form!</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-section" class="login-section">
+      <div class="card">
+        <h2 style="margin-bottom:0.3rem;">Bevor es losgeht</h2>
+        <p style="color:var(--text-muted);font-size:0.9rem;">Gib dein Kürzel und deine Klasse ein.</p>
+        <div class="login-fields">
+          <div>
+            <label for="alias">Dein Kürzel / Pseudonym</label>
+            <input type="text" id="alias" placeholder="z.B. SuperLerner42" maxlength="30" autocomplete="off">
+          </div>
+          <div>
+            <label for="classgroup">Klasse</label>
+            <select id="classgroup">
+              <option value="">– Bitte wählen –</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="startQuiz()" style="width:100%;">Quiz starten →</button>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="quiz-section" class="hidden">
+      <div class="top-bar">
+        <div class="timer" id="timer">⏱ 0:00</div>
+        <div class="progress-text" id="progress-text"></div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="question-card" id="question-card"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results-section" class="results-section hidden"></div>
+
+  </div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/supabase-js/2.39.3/umd/supabase.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/supabase-client.js"></script>
+
+  <script>
+    // =============================================
+    // QUIZ-DATEN – hier definierst du die Fragen
+    // =============================================
+    const EXERCISE_ID = 'preterito-quiz-01';
+    const EXERCISE_TITLE = 'Quiz: Pretérito Indefinido';
+    const SUBJECT = 'español';
+
+    const questions = [
+      {
+        prompt: 'Ayer yo _____ (ir) al cine.',
+        options: ['fui', 'iba', 'fue', 'ido'],
+        correct: 0,
+        hint: 'ir → fui, fuiste, fue ...',
+      },
+      {
+        prompt: 'Ella _____ (tener) un examen ayer.',
+        options: ['tenió', 'tenía', 'tuvo', 'tuvió'],
+        correct: 2,
+        hint: 'tener → tuve, tuviste, tuvo ...',
+      },
+      {
+        prompt: 'Nosotros _____ (hacer) los deberes el lunes.',
+        options: ['hacimos', 'hicimos', 'hizimos', 'hacemos'],
+        correct: 1,
+        hint: 'hacer → hice, hiciste, hizo, hicimos ...',
+      },
+      {
+        prompt: 'Ellos _____ (estar) en la playa el verano pasado.',
+        options: ['estaron', 'estuvieron', 'estaban', 'estuveron'],
+        correct: 1,
+        hint: 'estar → estuve, estuviste, estuvo, estuvimos, estuvisteis, estuvieron',
+      },
+      {
+        prompt: '¿Tú _____ (poder) terminar el trabajo?',
+        options: ['pudiste', 'podiste', 'pudestes', 'podías'],
+        correct: 0,
+        hint: 'poder → pude, pudiste, pudo ...',
+      },
+      {
+        prompt: 'Mi hermano _____ (decir) la verdad.',
+        options: ['decí', 'dijo', 'dijó', 'dició'],
+        correct: 1,
+        hint: 'decir → dije, dijiste, dijo ...',
+      },
+      {
+        prompt: 'Yo no _____ (saber) la respuesta.',
+        options: ['sabí', 'sabía', 'supe', 'supí'],
+        correct: 2,
+        hint: 'saber → supe, supiste, supo ...',
+      },
+      {
+        prompt: '¿Vosotros _____ (venir) a la fiesta?',
+        options: ['venisteis', 'vinisteis', 'venieron', 'veniste'],
+        correct: 1,
+        hint: 'venir → vine, viniste, vino, vinimos, vinisteis ...',
+      },
+      {
+        prompt: 'Ella me _____ (dar) un regalo muy bonito.',
+        options: ['dió', 'dio', 'da', 'daba'],
+        correct: 1,
+        hint: 'dar → di, diste, dio ... (¡sin tilde!)',
+      },
+      {
+        prompt: 'Los estudiantes _____ (poner) los libros en la mesa.',
+        options: ['ponieron', 'pusieron', 'poneron', 'puseron'],
+        correct: 1,
+        hint: 'poner → puse, pusiste, puso, pusimos, pusisteis, pusieron',
+      },
+    ];
+
+    // =============================================
+    // QUIZ ENGINE
+    // =============================================
+    let state = {
+      alias: '',
+      classGroup: '',
+      currentQ: 0,
+      score: 0,
+      answers: [],
+      startTime: null,
+      timerInterval: null,
+      attempt: 1,
+    };
+
+    // Populate class dropdown
+    if (typeof AVAILABLE_CLASSES !== 'undefined') {
+      const sel = document.getElementById('classgroup');
+      AVAILABLE_CLASSES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function startQuiz() {
+      const alias = document.getElementById('alias').value.trim();
+      const classGroup = document.getElementById('classgroup').value;
+
+      if (!alias) {
+        document.getElementById('alias').style.borderColor = 'var(--error)';
+        return;
+      }
+
+      state.alias = alias;
+      state.classGroup = classGroup;
+      state.currentQ = 0;
+      state.score = 0;
+      state.answers = [];
+      state.startTime = Date.now();
+
+      // Check previous attempts
+      try {
+        state.attempt = (await getAttemptCount(alias, EXERCISE_ID)) + 1;
+      } catch(e) {
+        state.attempt = 1;
+      }
+
+      document.getElementById('login-section').classList.add('hidden');
+      document.getElementById('quiz-section').classList.remove('hidden');
+
+      // Start timer
+      state.timerInterval = setInterval(updateTimer, 1000);
+
+      renderQuestion();
+    }
+
+    function updateTimer() {
+      const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+      const min = Math.floor(elapsed / 60);
+      const sec = elapsed % 60;
+      document.getElementById('timer').textContent = `⏱ ${min}:${sec.toString().padStart(2, '0')}`;
+    }
+
+    function renderQuestion() {
+      const q = questions[state.currentQ];
+      const total = questions.length;
+
+      document.getElementById('progress-text').textContent = `Frage ${state.currentQ + 1} / ${total}`;
+      document.getElementById('progress-fill').style.width = `${((state.currentQ) / total) * 100}%`;
+
+      // Split prompt at _____
+      const parts = q.prompt.split('_____');
+      const sentence = parts.length === 2
+        ? `${parts[0]}<span class="blank">?</span>${parts[1]}`
+        : q.prompt;
+
+      document.getElementById('question-card').innerHTML = `
+        <div class="card" style="animation:fadeIn 0.3s ease;">
+          <div class="question-sentence">${sentence}</div>
+          <div class="options">
+            ${q.options.map((opt, i) => `
+              <button class="option-btn" onclick="checkAnswer(${i})" id="opt-${i}">${opt}</button>
+            `).join('')}
+          </div>
+          <div id="feedback" class="hidden"></div>
+          <div id="next-wrapper" class="next-btn-wrapper hidden">
+            <button class="btn btn-primary" onclick="nextQuestion()">
+              ${state.currentQ < total - 1 ? 'Nächste Frage →' : 'Ergebnis anzeigen →'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function checkAnswer(selected) {
+      const q = questions[state.currentQ];
+      const isCorrect = selected === q.correct;
+
+      if (isCorrect) state.score++;
+
+      state.answers.push({
+        question: q.prompt,
+        selected: q.options[selected],
+        correct: q.options[q.correct],
+        isCorrect: isCorrect,
+      });
+
+      // Highlight
+      document.getElementById(`opt-${selected}`).classList.add(isCorrect ? 'correct' : 'wrong');
+      document.getElementById(`opt-${q.correct}`).classList.add('correct');
+
+      // Disable all
+      q.options.forEach((_, i) => {
+        if (i !== selected && i !== q.correct) {
+          document.getElementById(`opt-${i}`).classList.add('disabled');
+        }
+      });
+
+      // Feedback
+      const fb = document.getElementById('feedback');
+      fb.classList.remove('hidden');
+      fb.className = `feedback ${isCorrect ? 'correct' : 'wrong'}`;
+      fb.innerHTML = isCorrect
+        ? '✅ ¡Correcto!'
+        : `❌ Falso. La respuesta correcta es: <strong>${q.options[q.correct]}</strong><br><span style="font-weight:400;font-size:0.88rem;">${q.hint}</span>`;
+
+      document.getElementById('next-wrapper').classList.remove('hidden');
+
+      // Update progress
+      document.getElementById('progress-fill').style.width = `${((state.currentQ + 1) / questions.length) * 100}%`;
+    }
+
+    async function nextQuestion() {
+      state.currentQ++;
+      if (state.currentQ < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    async function showResults() {
+      clearInterval(state.timerInterval);
+      const timeSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+      const percentage = Math.round((state.score / questions.length) * 100);
+      const min = Math.floor(timeSeconds / 60);
+      const sec = timeSeconds % 60;
+
+      let scoreClass = 'bad';
+      if (percentage >= 80) scoreClass = 'good';
+      else if (percentage >= 50) scoreClass = 'ok';
+
+      let emoji = '😕';
+      let message = 'Übung macht den Meister!';
+      if (percentage >= 90) { emoji = '🎉'; message = '¡Excelente! ¡Enhorabuena!'; }
+      else if (percentage >= 70) { emoji = '💪'; message = '¡Muy bien! Sigue así.'; }
+      else if (percentage >= 50) { emoji = '📚'; message = 'No está mal, ¡pero puedes mejorar!'; }
+
+      document.getElementById('quiz-section').classList.add('hidden');
+      document.getElementById('results-section').classList.remove('hidden');
+
+      document.getElementById('results-section').innerHTML = `
+        <div class="card">
+          <div style="font-size:2.5rem;margin-bottom:0.5rem;">${emoji}</div>
+          <h2 style="margin-bottom:0.3rem;">${message}</h2>
+          <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1rem;">Versuch Nr. ${state.attempt}</p>
+
+          <div class="score-circle ${scoreClass}">
+            ${percentage}%
+            <small>${state.score}/${questions.length}</small>
+          </div>
+
+          <div class="result-stats">
+            <div class="stat">
+              <div class="stat-value">${state.score}/${questions.length}</div>
+              <div class="stat-label">Richtig</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">${min}:${sec.toString().padStart(2, '0')}</div>
+              <div class="stat-label">Zeit</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">${state.attempt}</div>
+              <div class="stat-label">Versuch</div>
+            </div>
+          </div>
+
+          <div class="saving-indicator" id="saving">
+            <div class="spinner"></div>
+            <span>Ergebnis wird gespeichert...</span>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn-primary" onclick="retryQuiz()">🔄 Nochmal versuchen</button>
+            <a href="../index.html" class="btn btn-outline">← Zur Lernpage</a>
+          </div>
+        </div>
+      `;
+
+      // Save to Supabase
+      try {
+        const result = await saveResult({
+          studentAlias: state.alias,
+          exerciseId: EXERCISE_ID,
+          exerciseTitle: EXERCISE_TITLE,
+          subject: SUBJECT,
+          classGroup: state.classGroup,
+          score: state.score,
+          maxScore: questions.length,
+          timeSeconds: timeSeconds,
+          attemptNumber: state.attempt,
+          answers: state.answers,
+        });
+
+        const savingEl = document.getElementById('saving');
+        if (result.success) {
+          savingEl.innerHTML = '<span style="color:var(--success);">✅ Ergebnis gespeichert!</span>';
+        } else {
+          savingEl.innerHTML = '<span style="color:var(--error);">⚠ Speichern fehlgeschlagen. Ergebnis wird nicht erfasst.</span>';
+        }
+      } catch(e) {
+        document.getElementById('saving').innerHTML = '<span style="color:var(--error);">⚠ Keine Verbindung zur Datenbank.</span>';
+      }
+    }
+
+    function retryQuiz() {
+      document.getElementById('results-section').classList.add('hidden');
+      state.currentQ = 0;
+      state.score = 0;
+      state.answers = [];
+      state.startTime = Date.now();
+      state.attempt++;
+      state.timerInterval = setInterval(updateTimer, 1000);
+      document.getElementById('quiz-section').classList.remove('hidden');
+      renderQuestion();
+    }
+  </script>
+</body>
+</html>
